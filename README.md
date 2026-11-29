@@ -6,6 +6,8 @@ from a database using the COMPANY schema, then searches for employees that are i
 
 Starts from Dr. Smith's template: https://github.com/proflon/CSCI4055-2025
 
+Needs Java 8 or newer and a running MySQL server.
+
 Group: Pankaj Bhatta, Anupam Adhikari, Christiana Taire
 
 ## Setup
@@ -13,9 +15,9 @@ Group: Pankaj Bhatta, Anupam Adhikari, Christiana Taire
 1. Install MySQL (8.x) and make sure the server is running.
 2. Load the test data: open `sql/company.sql` in MySQL Workbench and run it,
    or from a terminal: `mysql -u root -p < sql/company.sql`
-3. Copy `db.properties.example` to `db.properties` (same folder) and put your
-   MySQL user and password in it. `db.properties` is ignored by git so your
-   password stays on your machine.
+3. (Optional) Copy `db.properties.example` to `db.properties` and put your
+   MySQL login in it. If you skip this, the program asks for your MySQL
+   username and password the first time you press Fill.
 4. In Eclipse: File > Import > General > Existing Projects into Workspace, pick
    this folder. The MySQL driver in `lib/` is already on the build path.
 5. Run `EmployeeSearchFrame.java`, type `COMPANY` in the Database box and press Fill.

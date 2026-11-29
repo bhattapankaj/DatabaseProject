@@ -24,6 +24,10 @@ public class DatabaseConnection {
 	private Connection conn;
 	private String dbName;
 
+	// login typed into the pop-up, used instead of db.properties when set
+	private String loginUser;
+	private String loginPassword;
+
 	/**
 	 * Opens a connection to the given database. Any connection that was
 	 * already open gets closed first, so Fill can be pressed again with a
@@ -32,7 +36,7 @@ public class DatabaseConnection {
 	public void open(String name) throws SQLException {
 		close();
 
-		if (name == null || name.isBlank()) {
+		if (name == null || name.trim().isEmpty()) {
 			throw new SQLException("No database name was entered.");
 		}
 		name = name.trim();
@@ -46,10 +50,23 @@ public class DatabaseConnection {
 		String port = props.getProperty("port", "3306");
 		String user = props.getProperty("user", "root");
 		String password = props.getProperty("password", "");
+		if (loginUser != null) {
+			user = loginUser;
+			password = loginPassword;
+		}
 
 		String url = "jdbc:mysql://" + host + ":" + port + "/" + name;
 		conn = DriverManager.getConnection(url, user, password);
 		dbName = name;
+	}
+
+	/**
+	 * Sets the MySQL username and password to use from now on
+	 * (comes from the login pop-up when db.properties is missing or wrong).
+	 */
+	public void setLogin(String user, String password) {
+		loginUser = user;
+		loginPassword = password;
 	}
 
 	public boolean isOpen() {
@@ -109,7 +126,7 @@ public class DatabaseConnection {
 		try (FileInputStream in = new FileInputStream(PROPERTIES_FILE)) {
 			props.load(in);
 		} catch (IOException e) {
-			System.out.println("No " + PROPERTIES_FILE + " found, using root with no password.");
+			// no file is fine, the login pop-up will ask if root with no password doesn't work
 		}
 		return props;
 	}

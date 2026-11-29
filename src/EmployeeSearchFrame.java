@@ -22,6 +22,8 @@ import java.awt.event.ActionEvent;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JOptionPane;
+import javax.swing.JPasswordField;
+import java.awt.GridLayout;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -185,10 +187,38 @@ public class EmployeeSearchFrame extends JFrame {
 			db.close();
 			department.clear();
 			project.clear();
+			// 28000 = MySQL rejected the username/password, ask for them and try again
+			if ("28000".equals(ex.getSQLState()) && askForLogin()) {
+				fillLists();
+				return;
+			}
 			JOptionPane.showMessageDialog(this,
 					"The database \"" + name + "\" could not be opened.\n\n" + ex.getMessage(),
 					"Database Error", JOptionPane.ERROR_MESSAGE);
 		}
+	}
+
+	/**
+	 * Pop-up asking for the MySQL username and password.
+	 * Returns false if the user pressed Cancel.
+	 */
+	private boolean askForLogin() {
+		JTextField txtUser = new JTextField("root");
+		JPasswordField txtPassword = new JPasswordField();
+		JPanel panel = new JPanel(new GridLayout(0, 1, 2, 2));
+		panel.add(new JLabel("MySQL could not log in. Enter your MySQL login:"));
+		panel.add(new JLabel("Username:"));
+		panel.add(txtUser);
+		panel.add(new JLabel("Password:"));
+		panel.add(txtPassword);
+
+		int choice = JOptionPane.showConfirmDialog(this, panel, "MySQL Login",
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+		if (choice != JOptionPane.OK_OPTION) {
+			return false;
+		}
+		db.setLogin(txtUser.getText().trim(), new String(txtPassword.getPassword()));
+		return true;
 	}
 
 /**
