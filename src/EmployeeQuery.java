@@ -68,6 +68,7 @@ public class EmployeeQuery {
             throws SQLException {
 
         String sql = buildQuery(depts.size(), notDept, prjs.size(), notProj);
+        sql = DatabaseConnection.matchTableCase(conn, sql);
         List<String> names = new ArrayList<String>();
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {

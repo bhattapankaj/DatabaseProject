@@ -9,6 +9,7 @@
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,6 +17,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class DatabaseConnection {
 
@@ -55,7 +58,8 @@ public class DatabaseConnection {
 			password = loginPassword;
 		}
 
-		String url = "jdbc:mysql://" + host + ":" + port + "/" + name;
+		// allowPublicKeyRetrieval: needed by MySQL 8 password logins when SSL is turned off on the server
+		String url = "jdbc:mysql://" + host + ":" + port + "/" + name + "?allowPublicKeyRetrieval=true";
 		conn = DriverManager.getConnection(url, user, password);
 		dbName = name;
 	}
@@ -99,13 +103,30 @@ public class DatabaseConnection {
 			throw new SQLException("Database is not open.");
 		}
 		List<String> names = new ArrayList<String>();
-		try (PreparedStatement stmt = conn.prepareStatement(sql);
+		try (PreparedStatement stmt = conn.prepareStatement(matchTableCase(conn, sql));
 				ResultSet rs = stmt.executeQuery()) {
 			while (rs.next()) {
 				names.add(rs.getString(1));
 			}
 		}
 		return names;
+	}
+
+	/**
+	 * Table names are case sensitive on MySQL running on Linux, so a COMPANY
+	 * database made with lowercase names (employee, department...) would not
+	 * match our uppercase SQL. This swaps each table name in the SQL for the
+	 * spelling the database actually uses.
+	 */
+	public static String matchTableCase(Connection conn, String sql) throws SQLException {
+		DatabaseMetaData meta = conn.getMetaData();
+		try (ResultSet rs = meta.getTables(conn.getCatalog(), null, "%", new String[] { "TABLE" })) {
+			while (rs.next()) {
+				String table = rs.getString("TABLE_NAME");
+				sql = sql.replaceAll("(?i)\\b" + Pattern.quote(table) + "\\b", Matcher.quoteReplacement(table));
+			}
+		}
+		return sql;
 	}
 
 	public void close() {
